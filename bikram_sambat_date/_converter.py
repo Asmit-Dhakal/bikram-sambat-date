@@ -13,6 +13,7 @@ from ._data import (
     MIN_AD_DATE_EQ_BS_DATE,
     MIN_AD_ORDINAL,
     MINYEAR,
+    MONTH_START_OFFSETS,
     NEPALI_DIGITS,
     YEAR_START_ORDINAL,
 )
@@ -60,7 +61,7 @@ def validate_bs_date(bs_year: int, bs_month: int, bs_day: int) -> tuple[int, int
 def bs_day_of_year(bs_year: int, bs_month: int, bs_day: int) -> int:
     """Return the 1-based day of the BS year."""
     bs_year, bs_month, bs_day = validate_bs_date(bs_year, bs_month, bs_day)
-    return sum(BS_MONTH_DAYS_TABLE[bs_year - MINYEAR][: bs_month - 1]) + bs_day
+    return MONTH_START_OFFSETS[bs_year - MINYEAR][bs_month - 1] + bs_day
 
 
 def bs_to_ordinal(bs_year: int, bs_month: int, bs_day: int) -> int:
@@ -69,7 +70,7 @@ def bs_to_ordinal(bs_year: int, bs_month: int, bs_day: int) -> int:
     year_idx = bs_year - MINYEAR
     return (
         YEAR_START_ORDINAL[year_idx]
-        + sum(BS_MONTH_DAYS_TABLE[year_idx][: bs_month - 1])
+        + MONTH_START_OFFSETS[year_idx][bs_month - 1]
         + bs_day
         - 1
     )

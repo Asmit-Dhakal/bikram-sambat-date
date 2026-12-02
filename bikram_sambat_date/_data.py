@@ -271,6 +271,22 @@ BS_MONTH_DAYS: dict[int, tuple[int, ...]] = {
 }
 
 
+def _build_month_start_offsets() -> tuple[tuple[int, ...], ...]:
+    table: list[tuple[int, ...]] = []
+    for months in BS_MONTH_DAYS_TABLE:
+        offsets: list[int] = []
+        acc = 0
+        for dim in months:
+            offsets.append(acc)
+            acc += dim
+        table.append(tuple(offsets))
+    return tuple(table)
+
+
+# Precomputed 0-based cumulative day offset for the 1st of each month (0..11).
+MONTH_START_OFFSETS: tuple[tuple[int, ...], ...] = _build_month_start_offsets()
+
+
 def _build_year_start_ordinals() -> tuple[tuple[int, ...], int]:
     ordinals: list[int] = []
     running = MIN_AD_ORDINAL

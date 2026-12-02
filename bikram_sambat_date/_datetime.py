@@ -202,6 +202,16 @@ class date:
         """Return the formatted monthly calendar grid for this date's BS month."""
         return _format_month_calendar(self._year, self._month, nepali=nepali)
 
+    def fiscal_year(self) -> tuple[int, int]:
+        """Return the Nepali fiscal year (start_year, end_year) for this date."""
+        if self._month >= 4:
+            return (self._year, self._year + 1)
+        return (self._year - 1, self._year)
+
+    def fiscal_quarter(self) -> int:
+        """Return the Nepali fiscal quarter (1..4), where Q1 starts Shrawan 1."""
+        return ((self._month - 4) % 12) // 3 + 1
+
     def __format__(self, fmt: str) -> str:
         if not isinstance(fmt, str):
             raise TypeError(f"must be str, not {type(fmt).__name__}")

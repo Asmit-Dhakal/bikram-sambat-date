@@ -51,6 +51,14 @@ A zero-dependency, typed Python library for **Bikram Sambat (B.S.)** dates, date
 
 ```bash
 pip install bikram-sambat-date
+
+# Optional integrations (core remains zero-dependency)
+pip install "bikram-sambat-date[pydantic]"
+pip install "bikram-sambat-date[sqlalchemy]"
+pip install "bikram-sambat-date[django]"
+pip install "bikram-sambat-date[drf]"
+pip install "bikram-sambat-date[pandas]"
+pip install "bikram-sambat-date[polars]"
 ```
 
 ### Via `uv`
@@ -184,6 +192,49 @@ assert bs.to_devanagari_digits("2083-08-17") == "२०८३-०८-१७"
 assert bs.from_devanagari_digits("२०८३-०८-१७") == "2083-08-17"
 ```
 
+### Nepali Fiscal Year & JSON Serialization
+
+```python
+import json
+import bikram_sambat_date as bs
+
+d = bs.date(2083, 8, 17)
+assert d.fiscal_year() == (2083, 2084)
+assert d.fiscal_quarter() == 2
+assert bs.format_fiscal_year(d) == "2083/84"
+assert bs.format_fiscal_year(d, nepali=True) == "२०८३/८४"
+
+fy_start, fy_end = bs.fiscal_year_range(2083)
+
+payload = {"date": d, "fy_start": fy_start, "fy_end": fy_end}
+print(json.dumps(payload, default=bs.json_default))
+print(json.dumps(payload, cls=bs.BSJSONEncoder))
+```
+
+### Optional Framework & Data Integrations
+
+All integrations keep the core package zero-dependency and live under `bikram_sambat_date.integrations`:
+
+- **Pydantic v2 (`[pydantic]`):** `BSDate`, `BSDatetime`, and `BSDateFromAD` in `bikram_sambat_date.integrations.pydantic` (for FastAPI / Litestar models and OpenAPI schemas).
+- **SQLAlchemy 2.0 (`[sqlalchemy]`):** `BSDateType` and `BSDatetimeType` `TypeDecorator`s in `bikram_sambat_date.integrations.sqlalchemy` (stores Gregorian `DATE`/`DATETIME`, exposes `bs.date`/`bs.datetime` in Python).
+- **Django & DRF (`[django]`, `[drf]`):** `BSDateField`, `BSDateTimeField`, `BSDateFormField`, `BSDateTimeFormField` in `bikram_sambat_date.integrations.django`, and DRF serializer fields in `bikram_sambat_date.integrations.drf`. *(Note: ORM SQL date-part lookups like `__year`/`__month` are explicitly blocked so queries don't silently filter on Gregorian months; use `__range` instead.)*
+- **pandas & Polars (`[pandas]`, `[polars]`):** NumPy-vectorized `ad_to_bs_series()` and `bs_to_ad_series()` in `bikram_sambat_date.integrations.pandas` and `bikram_sambat_date.integrations.polars`.
+
+```python
+import datetime as dt
+import bikram_sambat_date as bs
+from pydantic import BaseModel
+from bikram_sambat_date.integrations.pydantic import BSDate, BSDatetime
+
+class Event(BaseModel):
+    bs_on: BSDate
+    created_at: BSDatetime
+
+ev = Event(bs_on="2083-08-17", created_at="2083-08-17T14:30:00+05:45")
+assert ev.bs_on == bs.date(2083, 8, 17)
+print(ev.model_dump_json())
+```
+
 ## Nepali `strftime` / `strptime` Directives
 
 In addition to standard Python `datetime` directives (`%Y`, `%y`, `%m`, `%d`, `%B`, `%b`, `%A`, `%a`, `%w`, `%j`, `%H`, `%I`, `%p`, `%M`, `%S`, `%f`, `%z`, `%Z`, `%%`, plus `%-m`, `%-d`, `%-j`, `%-H`, `%-I`, `%-M`, `%-S` for unpadded values, and `%U`, `%W`, `%c`, `%x`, `%X` in `strftime`), the following Nepali directives are supported:
@@ -209,6 +260,8 @@ In addition to standard Python `datetime` directives (`%Y`, `%y`, `%m`, `%d`, `%
 | `convert_bs_to_ad`, `convert_ad_to_bs` | Functional BS ↔ AD date conversion helpers |
 | `get_bs_month_days`, `get_bs_year_days` | Month and year length lookups for `1970–2100 BS` |
 | `to_devanagari_digits`, `from_devanagari_digits` | ASCII ↔ Devanagari digit conversion |
+| `fiscal_year`, `fiscal_quarter`, `fiscal_year_range`, `format_fiscal_year` | Nepali fiscal year (Shrawan 1 – Ashad end) helpers |
+| `json_default`, `BSJSONEncoder` | `json.dumps` / `orjson` serialization helpers for `date` and `datetime` |
 | `calendar` | Submodule with `month`, `calendar`, `monthrange`, `prmonth`, `prcal` |
 | `MINYEAR`, `MAXYEAR`, `MIN_AD_DATE_EQ_BS_DATE`, `MAX_AD_DATE` | Supported BS (`1970..2100`) and AD (`1913-04-13..2044-04-13`) bounds |
 | `BS_MONTH_DAYS`, `BS_MONTHS_EN`, `BS_MONTHS_EN_ABBR`, `BS_MONTHS_NP` | Calendar month tables and localized names |
