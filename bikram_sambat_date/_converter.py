@@ -6,7 +6,7 @@ import datetime as _dt
 from bisect import bisect_right
 
 from ._data import (
-    BS_MONTH_DAYS,
+    BS_MONTH_DAYS_TABLE,
     MAX_AD_DATE,
     MAX_AD_ORDINAL,
     MAXYEAR,
@@ -35,7 +35,7 @@ def get_bs_month_days(bs_year: int, bs_month: int) -> int:
         raise ValueError(f"year {bs_year} is out of range ({MINYEAR}..{MAXYEAR})")
     if not (1 <= bs_month <= 12):
         raise ValueError(f"month must be in 1..12, got {bs_month}")
-    return BS_MONTH_DAYS[bs_year][bs_month - 1]
+    return BS_MONTH_DAYS_TABLE[bs_year - MINYEAR][bs_month - 1]
 
 
 def get_bs_year_days(bs_year: int) -> int:
@@ -43,7 +43,7 @@ def get_bs_year_days(bs_year: int) -> int:
     bs_year = _check_int(bs_year, "year")
     if not (MINYEAR <= bs_year <= MAXYEAR):
         raise ValueError(f"year {bs_year} is out of range ({MINYEAR}..{MAXYEAR})")
-    return sum(BS_MONTH_DAYS[bs_year])
+    return sum(BS_MONTH_DAYS_TABLE[bs_year - MINYEAR])
 
 
 def validate_bs_date(bs_year: int, bs_month: int, bs_day: int) -> tuple[int, int, int]:
@@ -60,15 +60,16 @@ def validate_bs_date(bs_year: int, bs_month: int, bs_day: int) -> tuple[int, int
 def bs_day_of_year(bs_year: int, bs_month: int, bs_day: int) -> int:
     """Return the 1-based day of the BS year."""
     bs_year, bs_month, bs_day = validate_bs_date(bs_year, bs_month, bs_day)
-    return sum(BS_MONTH_DAYS[bs_year][: bs_month - 1]) + bs_day
+    return sum(BS_MONTH_DAYS_TABLE[bs_year - MINYEAR][: bs_month - 1]) + bs_day
 
 
 def bs_to_ordinal(bs_year: int, bs_month: int, bs_day: int) -> int:
     """Convert a BS date to the corresponding proleptic Gregorian ordinal."""
     bs_year, bs_month, bs_day = validate_bs_date(bs_year, bs_month, bs_day)
+    year_idx = bs_year - MINYEAR
     return (
-        YEAR_START_ORDINAL[bs_year - MINYEAR]
-        + sum(BS_MONTH_DAYS[bs_year][: bs_month - 1])
+        YEAR_START_ORDINAL[year_idx]
+        + sum(BS_MONTH_DAYS_TABLE[year_idx][: bs_month - 1])
         + bs_day
         - 1
     )
@@ -84,7 +85,7 @@ def ordinal_to_bs(ordinal: int) -> tuple[int, int, int]:
     year_idx = bisect_right(YEAR_START_ORDINAL, ordinal) - 1
     bs_year = MINYEAR + year_idx
     rem = ordinal - YEAR_START_ORDINAL[year_idx]
-    for bs_month, dim in enumerate(BS_MONTH_DAYS[bs_year], start=1):
+    for bs_month, dim in enumerate(BS_MONTH_DAYS_TABLE[year_idx], start=1):
         if rem < dim:
             return bs_year, bs_month, rem + 1
         rem -= dim

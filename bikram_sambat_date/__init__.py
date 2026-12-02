@@ -35,7 +35,7 @@ from ._timezone import NEPAL_TIME_UTC_OFFSET, NPT, UTC0545
 
 __version__ = "0.1.0"
 
-__all__ = [
+__all__ = (
     "BS_DAYS_FULL_SUN_FIRST",
     "BS_DAYS_NP_SUN_FIRST",
     "BS_DAYS_SUN_FIRST",
@@ -68,4 +68,4 @@ __all__ = [
     "timezone",
     "to_devanagari_digits",
     "tzinfo",
-]
+)

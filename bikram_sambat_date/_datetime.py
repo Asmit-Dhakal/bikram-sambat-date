@@ -616,11 +616,11 @@ class datetime(date):
         return self.isoformat(sep=" ")
 
     def __repr__(self) -> str:
-        args = [self._year, self._month, self._day, self._hour, self._minute]
-        if self._second or self._microsecond:
-            args.append(self._second)
+        args: tuple[int, ...] = (self._year, self._month, self._day, self._hour, self._minute)
         if self._microsecond:
-            args.append(self._microsecond)
+            args += (self._second, self._microsecond)
+        elif self._second:
+            args += (self._second,)
         parts = ", ".join(str(a) for a in args)
         if self._tzinfo is not None:
             parts += f", tzinfo={self._tzinfo!r}"

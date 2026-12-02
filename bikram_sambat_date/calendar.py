@@ -32,10 +32,10 @@ def month(year: int, month: int, *, nepali: bool = False) -> str:
         title = f"{BS_MONTHS_EN[month - 1]} {year}".center(_LINE_WIDTH)
         lines = [title, _WEEK_HEADER_EN]
 
-    cells: list[str] = ["   "] * start_col
-    for day in range(1, num_days + 1):
-        label = to_devanagari_digits(day) if nepali else str(day)
-        cells.append(f"{label:>3}")
+    cells = ("   ",) * start_col + tuple(
+        f"{(to_devanagari_digits(day) if nepali else day):>3}"
+        for day in range(1, num_days + 1)
+    )
 
     for i in range(0, len(cells), 7):
         lines.append(" ".join(cells[i : i + 7]))
@@ -54,16 +54,16 @@ def calendar(year: int, *, cols: int = 3, spacing: int = 4, nepali: bool = False
     pad = " " * spacing
 
     for start_month in range(1, 13, cols):
-        blocks = [
-            month(year, m, nepali=nepali).splitlines()
+        blocks = tuple(
+            tuple(month(year, m, nepali=nepali).splitlines())
             for m in range(start_month, min(start_month + cols, 13))
-        ]
+        )
         max_rows = max(len(b) for b in blocks)
         for row_idx in range(max_rows):
-            row_parts = [
+            row_parts = tuple(
                 (b[row_idx] if row_idx < len(b) else "").ljust(_LINE_WIDTH)
                 for b in blocks
-            ]
+            )
             sections.append(pad.join(row_parts).rstrip())
         sections.append("")
 
@@ -80,11 +80,11 @@ def prcal(year: int, *, cols: int = 3, spacing: int = 4, nepali: bool = False) -
     print(calendar(year, cols=cols, spacing=spacing, nepali=nepali), end="")
 
 
-__all__ = [
+__all__ = (
     "BS_DAYS_SUN_FIRST",
     "calendar",
     "month",
     "monthrange",
     "prcal",
     "prmonth",
-]
+)

@@ -262,17 +262,21 @@ def _decode_bs_month_days(bs_year: int, bs_month: int) -> int:
 
 
 # Precomputed month lengths for every year in [MINYEAR, MAXYEAR].
-BS_MONTH_DAYS: dict[int, tuple[int, ...]] = {
-    year: tuple(_decode_bs_month_days(year, month) for month in range(1, 13))
+BS_MONTH_DAYS_TABLE: tuple[tuple[int, ...], ...] = tuple(
+    tuple(_decode_bs_month_days(year, month) for month in range(1, 13))
     for year in range(MINYEAR, MAXYEAR + 1)
+)
+BS_MONTH_DAYS: dict[int, tuple[int, ...]] = {
+    MINYEAR + idx: months for idx, months in enumerate(BS_MONTH_DAYS_TABLE)
 }
+
 
 def _build_year_start_ordinals() -> tuple[tuple[int, ...], int]:
     ordinals: list[int] = []
     running = MIN_AD_ORDINAL
-    for year in range(MINYEAR, MAXYEAR + 1):
+    for months in BS_MONTH_DAYS_TABLE:
         ordinals.append(running)
-        running += sum(BS_MONTH_DAYS[year])
+        running += sum(months)
     return tuple(ordinals), running - 1
 
 

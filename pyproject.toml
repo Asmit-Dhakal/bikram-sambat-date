@@ -5,15 +5,26 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "bikram-sambat-date"
 version = "0.1.0"
-description = "Bikram Sambat date, datetime, and calendar library for Python (nepali-datetime compatible), ported from nepalidate.org."
+description = "Bikram Sambat date, datetime, and calendar library for Python (BS 1970-2100), compatible with nepali-datetime."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE.md"]
 requires-python = ">=3.9"
-keywords = ["nepali", "bikram-sambat", "bs", "date", "datetime", "calendar", "nepal"]
+authors = [{ name = "Asmit Dhakal", email = "mail@asmitdhakal.com.np" }]
+keywords = [
+    "nepali",
+    "bikram-sambat",
+    "bs",
+    "date",
+    "datetime",
+    "calendar",
+    "nepal",
+    "nepali-datetime",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
@@ -22,8 +33,14 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
 ]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Asmit-Dhakal/bikram-sambat-date"
+Repository = "https://github.com/Asmit-Dhakal/bikram-sambat-date"
+Issues = "https://github.com/Asmit-Dhakal/bikram-sambat-date/issues"
 
 [dependency-groups]
 dev = ["pytest>=7.0"]

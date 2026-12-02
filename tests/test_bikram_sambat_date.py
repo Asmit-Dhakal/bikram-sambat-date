@@ -51,7 +51,7 @@ def test_full_range_bijective_roundtrip() -> None:
 
 def test_known_reference_dates() -> None:
     """Verify conversion against known BS <-> AD reference dates."""
-    expected_pairs = [
+    expected_pairs = (
         ((1970, 1, 1), dt.date(1913, 4, 13)),
         ((1999, 7, 25), dt.date(1942, 11, 10)),
         ((2050, 1, 1), dt.date(1993, 4, 13)),
@@ -61,7 +61,7 @@ def test_known_reference_dates() -> None:
         ((2085, 5, 30), dt.date(2028, 9, 15)),
         ((2085, 6, 1), dt.date(2028, 9, 16)),
         ((2087, 12, 16), dt.date(2031, 3, 31)),
-    ]
+    )
     for (y, m, d), ad in expected_pairs:
         assert convert_bs_to_ad(y, m, d) == ad
         assert date.from_datetime_date(ad) == date(y, m, d)
