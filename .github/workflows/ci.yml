@@ -30,8 +30,26 @@ jobs:
       - name: Run tests
         run: uv run --python ${{ matrix.python-version }} pytest -v
 
+  lint-and-typecheck:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Run ruff
+        run: uvx ruff check .
+
+      - name: Run mypy
+        run: uvx mypy bikram_sambat_date
+
   build:
-    needs: test
+    needs: [test, lint-and-typecheck]
     runs-on: ubuntu-latest
 
     steps:
@@ -45,3 +63,7 @@ jobs:
 
       - name: Check distribution metadata
         run: uvx twine check dist/*
+
+      - name: Smoke test built wheel
+        run: |
+          uv run --isolated --with dist/*.whl python -c "import bikram_sambat_date as bs; assert bs.date(2083, 8, 17).isoformat() == '2083-08-17'"

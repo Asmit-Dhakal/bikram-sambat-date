@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from datetime import time, timedelta, timezone, tzinfo
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _pkg_version
 
 from . import calendar
 from ._converter import (
@@ -33,22 +35,25 @@ from ._data import (
 from ._datetime import date, datetime
 from ._timezone import NEPAL_TIME_UTC_OFFSET, NPT, UTC0545
 
-__version__ = "0.1.0"
+try:
+    __version__ = _pkg_version("bikram-sambat-date")
+except PackageNotFoundError:  # pragma: no cover
+    __version__ = "0.1.0"
 
 __all__ = (
     "BS_DAYS_FULL_SUN_FIRST",
     "BS_DAYS_NP_SUN_FIRST",
     "BS_DAYS_SUN_FIRST",
-    "BS_MONTH_DAYS",
     "BS_MONTHS_EN",
     "BS_MONTHS_EN_ABBR",
     "BS_MONTHS_NP",
+    "BS_MONTH_DAYS",
     "MAXYEAR",
     "MAX_AD_DATE",
     "MINYEAR",
     "MIN_AD_DATE_EQ_BS_DATE",
-    "NEPAL_TIME_UTC_OFFSET",
     "NEPALI_DIGITS",
+    "NEPAL_TIME_UTC_OFFSET",
     "NPT",
     "UTC0545",
     "WEEKDAYS_EN",

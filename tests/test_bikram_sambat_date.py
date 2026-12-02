@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import datetime as dt
+import pickle
+import re
+from pathlib import Path
+
 import pytest
 
 import bikram_sambat_date
@@ -98,9 +102,9 @@ def test_date_arithmetic_and_comparisons() -> None:
     assert d2 - d1 == timedelta(days=30)
     assert d2 - timedelta(days=30) == d1
     assert d1 < d2
-    assert d1 <= d1
+    assert d1 <= date(2083, 8, 17)
     assert d2 > d1
-    assert d2 >= d2
+    assert d2 >= date(2083, 9, 17)
     assert d1.weekday() == d1.to_datetime_date().weekday()
     assert d1.isoweekday() == d1.to_datetime_date().isoweekday()
 
@@ -206,3 +210,49 @@ def test_digit_helpers() -> None:
     assert to_devanagari_digits(2083) == "२०८३"
     assert to_devanagari_digits("2083-08-17") == "२०८३-०८-१७"
     assert from_devanagari_digits("२०८३-०८-१७") == "2083-08-17"
+
+
+def test_edge_cases_and_regressions() -> None:
+    # Version matches pyproject.toml
+    pyproject_text = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    match = re.search(r'^version\s*=\s*"([^"]+)"', pyproject_text, re.MULTILINE)
+    assert match is not None
+    assert bikram_sambat_date.__version__ == match.group(1)
+
+    # fromisoformat rejects signs and non-ASCII digits
+    for bad_iso in ("2083-+8-+7", "2083- 8- 7", "२०८३०८१७", "2083-8-7"):
+        with pytest.raises(ValueError):
+            date.fromisoformat(bad_iso)
+
+    # strptime %z handles lowercase 'z', %Z handles UTC/NPT/UTC+05:45, and %- directives work
+    assert datetime.strptime("2083-08-17 z", "%Y-%m-%d %z").tzinfo == dt.timezone.utc
+    assert datetime.strptime("2083-08-17 UTC", "%Y-%m-%d %Z").tzinfo == dt.timezone.utc
+    assert datetime.strptime("2083-08-17 UTC+05:45", "%Y-%m-%d %Z").tzinfo == NPT
+    assert datetime.strptime("2083-08-17 NPT", "%Y-%m-%d %Z").tzinfo == NPT
+    assert datetime.strptime("2083-8-7 5:9", "%Y-%-m-%-d %-H:%-M") == datetime(2083, 8, 7, 5, 9)
+
+    # from_ad on datetime accepts both datetime.date and datetime.datetime
+    assert datetime.from_ad(dt.date(2026, 12, 2)) == datetime(2083, 8, 17, 0, 0)
+    assert datetime.from_ad(dt.datetime(2026, 12, 2, 10, 30)) == datetime(2083, 8, 17, 10, 30)
+
+    # Mixed naive vs aware comparisons raise TypeError
+    naive = datetime(2083, 8, 17, 12, 0)
+    aware = datetime(2083, 8, 17, 12, 0, tzinfo=NPT)
+    assert (naive == aware) is False
+    with pytest.raises(TypeError):
+        _ = naive < aware
+
+    # utcnow, utcfromtimestamp, ctime, __format__, and pickle
+    assert datetime.utcnow().tzinfo is None
+    assert datetime.utcfromtimestamp(0) == datetime(2026, 9, 17)
+    assert date(2083, 8, 17).ctime() == "Wed Man 17 00:00:00 2083"
+    assert f"{date(2083, 8, 17):%K-%n-%D}" == "२०८३-०८-१७"
+    assert pickle.loads(pickle.dumps(aware)) == aware
+    assert pickle.loads(pickle.dumps(date(2083, 8, 17))) == date(2083, 8, 17)
+
+    # Nepali yearly calendar header aligns columns consistently
+    year_cal_np = calendar.calendar(2083, nepali=True)
+    assert "२०८३" in year_cal_np
+    assert "बैशाख २०८३" in year_cal_np
+    header_line = next(line for line in year_cal_np.splitlines() if "आईत" in line)
+    assert header_line.index("आईत", 1) == len("आईत सोम मंगल बुध बिही शुक्र शनि") + 4

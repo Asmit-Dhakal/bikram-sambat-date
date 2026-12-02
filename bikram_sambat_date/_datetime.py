@@ -51,12 +51,16 @@ def _validate_time_fields(
 
 
 def _parse_iso_date_part(text: str) -> tuple[int, int, int]:
-    """Parse YYYY-MM-DD or YYYYMMDD into (year, month, day)."""
+    """Parse ASCII YYYY-MM-DD or YYYYMMDD into (year, month, day)."""
     if len(text) == 10 and text[4] == "-" and text[7] == "-":
-        return int(text[0:4]), int(text[5:7]), int(text[8:10])
-    if len(text) == 8 and text.isdigit():
-        return int(text[0:4]), int(text[4:6]), int(text[6:8])
-    raise ValueError(f"Invalid isoformat string: {text!r}")
+        parts = (text[0:4], text[5:7], text[8:10])
+    elif len(text) == 8:
+        parts = (text[0:4], text[4:6], text[6:8])
+    else:
+        raise ValueError(f"Invalid isoformat string: {text!r}")
+    if not all(part.isascii() and part.isdigit() for part in parts):
+        raise ValueError(f"Invalid isoformat string: {text!r}")
+    return int(parts[0]), int(parts[1]), int(parts[2])
 
 
 class date:
@@ -66,7 +70,7 @@ class date:
     max: ClassVar[date]
     resolution: ClassVar[_dt.timedelta] = _dt.timedelta(days=1)
 
-    __slots__ = ("_year", "_month", "_day", "_hashcode")
+    __slots__ = ("_day", "_hashcode", "_month", "_year")
 
     def __init__(self, year: int, month: int, day: int) -> None:
         # Validate via bs_to_ordinal? Better: validate fields directly without extra sum.
@@ -270,7 +274,7 @@ class datetime(date):
     max: ClassVar[datetime]
     resolution: ClassVar[_dt.timedelta] = _dt.timedelta(microseconds=1)
 
-    __slots__ = ("_hour", "_minute", "_second", "_microsecond", "_tzinfo", "_fold")
+    __slots__ = ("_fold", "_hour", "_microsecond", "_minute", "_second", "_tzinfo")
 
     def __init__(
         self,
@@ -411,9 +415,16 @@ class datetime(date):
         )
 
     @classmethod
-    def from_ad(cls, ad_dt: _dt.datetime) -> datetime:
-        """Alias for from_datetime_datetime()."""
-        return cls.from_datetime_datetime(ad_dt)
+    def from_ad(cls, ad_date: _dt.date) -> datetime:
+        """Alias for from_datetime_datetime() (also accepts datetime.date at 00:00:00)."""
+        if isinstance(ad_date, _dt.datetime):
+            return cls.from_datetime_datetime(ad_date)
+        if isinstance(ad_date, _dt.date):
+            y, m, d = ordinal_to_bs(ad_date.toordinal())
+            return cls(y, m, d)
+        raise TypeError(
+            f"from_ad() argument must be datetime.date or datetime.datetime, not {type(ad_date).__name__}"
+        )
 
     @classmethod
     def fromisoformat(cls, date_string: str) -> datetime:

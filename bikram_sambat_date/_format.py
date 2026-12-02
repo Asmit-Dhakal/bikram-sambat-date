@@ -25,6 +25,7 @@ from ._data import (
     WEEKDAYS_NP,
     WEEKDAYS_NP_ALIASES,
 )
+from ._timezone import NEPAL_TIME_UTC_OFFSET, NPT
 
 _ASCII_DIGIT_SET = "0-9"
 _NP_DIGIT_SET = "०-९"
@@ -195,8 +196,12 @@ _DIRECTIVE_PATTERNS: dict[str, str] = {
 _EN_ABBR_TO_MONTH = {m.lower(): idx for idx, m in enumerate(BS_MONTHS_EN_ABBR, start=1)}
 
 
+_UNPADDED_DIRECTIVES = frozenset({"m", "d", "j", "H", "I", "M", "S", "n", "D"})
+_TZ_OFFSET_RE = re.compile(r"^[+-]\d{2}:?\d{2}(?::?\d{2})?$")
+
+
 def _parse_tz_offset(raw: str) -> _dt.timezone:
-    if raw == "Z":
+    if raw.upper() == "Z":
         return _dt.timezone.utc
     sign = 1 if raw[0] == "+" else -1
     digits = raw[1:].replace(":", "")
@@ -205,6 +210,18 @@ def _parse_tz_offset(raw: str) -> _dt.timezone:
     seconds = int(digits[4:6]) if len(digits) == 6 else 0
     delta = _dt.timedelta(hours=hours, minutes=minutes, seconds=seconds) * sign
     return _dt.timezone(delta)
+
+
+def _parse_tz_name(raw: str) -> _dt.tzinfo | None:
+    upper = raw.upper()
+    if upper in ("UTC", "GMT"):
+        return _dt.timezone.utc
+    if upper == "NPT":
+        return NPT
+    if upper.startswith("UTC") and _TZ_OFFSET_RE.match(raw[3:]):
+        tz = _parse_tz_offset(raw[3:])
+        return NPT if tz.utcoffset(None) == NEPAL_TIME_UTC_OFFSET else tz
+    return None
 
 
 def parse_bs(date_string: str, fmt: str) -> dict[str, Any]:
@@ -233,6 +250,9 @@ def parse_bs(date_string: str, fmt: str) -> dict[str, Any]:
             raise ValueError("stray '%' at end of format string")
         code = fmt[i + 1]
         i += 2
+        if code == "-" and i < n and fmt[i] in _UNPADDED_DIRECTIVES:
+            code = fmt[i]
+            i += 1
         if code == "%":
             regex_parts.append("%")
             continue
@@ -296,6 +316,8 @@ def parse_bs(date_string: str, fmt: str) -> dict[str, Any]:
             microsecond = int(ascii_val.ljust(6, "0"))
         elif code == "z":
             tzinfo = _parse_tz_offset(val)
+        elif code == "Z" and tzinfo is None:
+            tzinfo = _parse_tz_name(val)
 
     resolved_year = 1970 if year is None else year
     if yday is not None and month is None and day is None:
